@@ -1,0 +1,110 @@
+Phase 3: Backend REST API Implementation - Complete
+
+==============================================================================
+Files Created:
+==============================================================================
+
+1. app/schemas/trading.py
+   - PositionResponse, OrderResponse, PnLResponse
+   - StrategyResponse, StrategyCreate, StrategyUpdate
+
+2. app/routers/positions.py
+   - GET /api/v1/positions
+
+3. app/routers/orders.py
+   - GET /api/v1/orders
+
+4. app/routers/pnl.py
+   - GET /api/v1/pnl
+
+5. app/routers/strategies.py
+   - GET /api/v1/strategies
+   - POST /api/v1/strategies
+   - PATCH /api/v1/strategies/{id}
+   - POST /api/v1/strategies/{id}/start
+   - POST /api/v1/strategies/{id}/stop
+   - DELETE /api/v1/strategies/{id}
+
+6. test_api.sh
+   - Test script with curl commands
+
+7. PHASE3_IMPLEMENTATION.md
+   - Detailed documentation
+
+==============================================================================
+Files Modified:
+==============================================================================
+
+1. app/main.py
+   - Added imports for new routers
+   - Mounted new routers
+
+2. app/routers/__init__.py
+   - Exported new routers
+
+==============================================================================
+API Endpoints Summary:
+==============================================================================
+
+All endpoints require JWT authentication via Authorization: Bearer <token>
+
+Positions:
+  GET /api/v1/positions?strategy_id={id}
+
+Orders:
+  GET /api/v1/orders?strategy_id={id}&status={status}&limit={n}&offset={n}
+
+P&L:
+  GET /api/v1/pnl
+
+Strategies:
+  GET    /api/v1/strategies
+  POST   /api/v1/strategies
+  PATCH  /api/v1/strategies/{id}
+  POST   /api/v1/strategies/{id}/start
+  POST   /api/v1/strategies/{id}/stop
+  DELETE /api/v1/strategies/{id}
+
+==============================================================================
+Architecture:
+==============================================================================
+
+Frontend (Next.js)
+       ↓ HTTP REST
+Backend (FastAPI) ← JWT Auth
+       ↓
+TradingEngine (singleton)
+       ↓
+Backtrader + Tinkoff API
+       ↓
+PostgreSQL (main + timeseries)
+
+==============================================================================
+Key Features:
+==============================================================================
+
+✓ All endpoints JWT protected
+✓ Engine integration via singleton pattern
+✓ Strategy start/stop triggers engine restart
+✓ Structured logging on all operations
+✓ Error handling (400, 401, 404, 500, 503)
+✓ DB queries for historical data
+✓ Live data from engine
+✓ No caching (direct engine queries)
+✓ Concise implementation
+✓ All syntax validated
+
+==============================================================================
+Testing:
+==============================================================================
+
+1. Start backend: uvicorn app.main:app --reload
+2. Authenticate to get JWT token
+3. Run: export JWT_TOKEN="your_token"
+4. Execute: ./test_api.sh
+
+==============================================================================
+Next Phase:
+==============================================================================
+
+Phase 4: Frontend implementation (Next.js dashboard)

@@ -1,0 +1,167 @@
+Phase 3: Backend REST API Architecture
+========================================
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         FastAPI Application                      │
+│                         (app/main.py)                           │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+              ┌───────────────┼───────────────┐
+              │               │               │
+              ▼               ▼               ▼
+    ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
+    │ JWT Auth    │  │ CORS        │  │ Lifespan    │
+    │ Middleware  │  │ Middleware  │  │ (Start/Stop)│
+    └─────────────┘  └─────────────┘  └─────────────┘
+                              │
+              ┌───────────────┴───────────────┐
+              │                               │
+              │         Router Layer          │
+              │     (All /api/v1/* routes)    │
+              │                               │
+              └───────────────┬───────────────┘
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        │                     │                     │
+        ▼                     ▼                     ▼
+  ┌──────────┐        ┌──────────┐        ┌──────────┐
+  │Positions │        │ Orders   │        │   P&L    │
+  │ Router   │        │ Router   │        │  Router  │
+  └──────────┘        └──────────┘        └──────────┘
+        │                     │                     │
+        │                     │                     │
+        ▼                     ▼                     ▼
+  ┌──────────────────────────────────────────────────┐
+  │              Strategies Router                   │
+  │  GET/POST/PATCH/DELETE /strategies               │
+  │  POST /strategies/{id}/start                     │
+  │  POST /strategies/{id}/stop                      │
+  └──────────────────────────────────────────────────┘
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        │                     │                     │
+        ▼                     ▼                     ▼
+  ┌──────────┐        ┌──────────┐        ┌──────────┐
+  │ Trading  │        │ Database │        │ Pydantic │
+  │ Engine   │        │ (SQLAlchemy)    │ │ Schemas  │
+  │(Singleton)       │ └──────────┘        └──────────┘
+  └──────────┘                │
+        │                     │
+        ▼                     ▼
+  ┌──────────┐        ┌──────────┐
+  │Backtrader│        │PostgreSQL│
+  │+ Tinkoff │        │ Main+TS  │
+  └──────────┘        └──────────┘
+
+
+Data Flow Examples:
+===================
+
+1. Get Positions:
+   Client → JWT Auth → positions.router → engine.get_positions() → Backtrader
+
+2. List Strategies:
+   Client → JWT Auth → strategies.router → DB Query → Response
+
+3. Start Strategy:
+   Client → JWT Auth → strategies.router →
+   Update DB (is_active=True) → engine.restart() →
+   Backtrader reloads strategies → Response
+
+4. Get P&L:
+   Client → JWT Auth → pnl.router →
+   [engine.get_pnl() + DB query for daily] → Response
+
+
+Router Details:
+===============
+
+/api/v1/positions
+  - GET list positions
+  - Source: TradingEngine.get_positions()
+
+/api/v1/orders
+  - GET list orders (DB only)
+  - Source: PostgreSQL orders table
+  - Filters: strategy_id, status
+  - Pagination: limit, offset
+
+/api/v1/pnl
+  - GET portfolio P&L
+  - Source: TradingEngine.get_pnl() + DB for daily
+
+/api/v1/strategies
+  - GET list all
+  - POST create new
+  - PATCH /{id} update
+  - POST /{id}/start (triggers restart)
+  - POST /{id}/stop (triggers restart)
+  - DELETE /{id} (only inactive)
+  - Source: PostgreSQL strategies table + engine control
+
+
+Schemas (app/schemas/trading.py):
+==================================
+
+Request Schemas:
+  - StrategyCreate
+  - StrategyUpdate
+
+Response Schemas:
+  - PositionResponse
+  - OrderResponse
+  - PnLResponse
+  - StrategyResponse
+
+
+Security:
+=========
+
+All endpoints protected by JWT:
+  Authorization: Bearer <token>
+
+Middleware validates:
+  - Token signature
+  - Token expiration
+  - User exists in DB
+
+Unauthorized requests → 401
+
+
+Error Handling:
+===============
+
+400 - Bad Request
+  - Invalid params
+  - Business logic violations
+  - Strategy name exists
+  - Can't delete active strategy
+
+401 - Unauthorized
+  - Invalid/missing JWT token
+
+404 - Not Found
+  - Strategy not found
+
+500 - Internal Server Error
+  - Database errors
+  - Engine errors
+
+503 - Service Unavailable
+  - Trading engine not running
+
+
+Logging:
+========
+
+Structured logs on all operations:
+  - User actions (user_id + operation)
+  - Engine calls
+  - Database queries
+  - Errors with stack traces
+
+Example:
+  INFO: User 123 requested positions
+  INFO: User 123 starting strategy 5
+  INFO: Strategy 5 started, engine restarted
+  ERROR: Failed to get P&L: [exception]

@@ -66,3 +66,23 @@ Strategy state запрашивается напрямую из Backtrader че�
 - Historical data: 8 years загружается из Tinkoff API для backtesting
 - Strategy state: query Backtrader directly, no caching/persistence layer
 - Order execution: TBD (sync vs async event-driven)
+
+## Implementation Progress
+
+**See [plan.md](plan.md) for detailed progress, completed phases, remaining work, and troubleshooting.**
+
+Current status:
+- ✅ Phase 0: Project setup (Docker, DB, skeleton)
+- ✅ Phase 1: Authentication (Telegram + JWT)
+- ✅ Phase 2: Trading engine (Backtrader + T-Bank API, paper mode)
+- ✅ Phase 3: REST API (positions, orders, P&L, strategies)
+- ⏳ Phase 4: Frontend dashboard (Next.js UI)
+- ⏳ Phase 5: Historical data & backtesting
+- ⏳ Phase 6: Monitoring (OpenTelemetry + Grafana)
+- ⏳ Phase 7: Real trading & risk management
+
+**Key dependencies**:
+- `aiogram==3.15.0` (not python-telegram-bot)
+- `t-tech-investments` (not tinkoff-investments)
+- Backend port: 8001 (not 8000)
+- Postgres ports: 5434 (main), 5433 (timeseries)
